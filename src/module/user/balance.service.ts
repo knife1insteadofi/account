@@ -8,7 +8,7 @@ import { User } from './user.entity.js';
 export class BalanceService {
   constructor(private readonly db: DataSource) {}
 
-  apply(id: string) {
+  apply(id: string, asyncMode=false) {
     return this.db.transaction(async (manager) => {
       // Повторная доставка сообщения не должна менять баланс второй раз.
       const operation = await manager.findOneOrFail(Transaction, {
@@ -16,7 +16,9 @@ export class BalanceService {
         lock: { mode: 'pessimistic_write' },
       });
       if (operation.status !== Status.Pending) return operation.status;
-      const { userId, recipient, amount, transactionType } = operation;
+      const [receipt]=await manager.query('SELECT status FROM balance_receipts WHERE id=$1',[id]);
+if(receipt) return receipt.status as Status;
+const { userId, recipient, amount, transactionType } = operation;
       const ids = recipient ? [userId, recipient] : [userId];
       // Одинаковый порядок блокировки при встречных переводах.
       const users = await manager
@@ -45,7 +47,8 @@ export class BalanceService {
           await manager.increment(User, { id: target.id }, 'balance', amount);
         operation.status = Status.Done;
       }
-      await manager.save(operation);
+      await manager.query('INSERT INTO balance_receipts (id,status) VALUES ($1,$2)',[id,operation.status]);
+if(!asyncMode) await manager.save(operation);
       return operation.status;
     });
   }
