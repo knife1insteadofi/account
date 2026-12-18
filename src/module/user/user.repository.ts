@@ -1,3 +1,4 @@
+import type { UserFilterDto } from './user.dto.js';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -14,6 +15,23 @@ export class UserRepository {
       where: { login },
       select: { id: true, login: true, passwordHash: true },
     });
+  }
+
+  async search(filter: UserFilterDto) {
+    const { id, login, phone, page, limit } = filter;
+    const [items, total] = await this.users.findAndCount({
+      where: {
+        ...(id && { id }),
+        ...(login && { login: login.toLowerCase() }),
+        ...(phone && {
+          phone: phone.replace(/[\s()-]/g, '').replace(/^8(?=\d{10}$)/, '+7'),
+        }),
+      },
+      order: { id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return { items, total, page, limit };
   }
 
   findAll() {

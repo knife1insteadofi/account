@@ -11,3 +11,4 @@ docker/volumes/
 volumes/
 .secrets/
 
+yarn.lock
