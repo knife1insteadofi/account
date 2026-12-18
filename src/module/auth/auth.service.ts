@@ -1,3 +1,4 @@
+import { SessionStore } from '../../session-store.js';
 import {
   Injectable,
   UnauthorizedException,
@@ -11,11 +12,15 @@ type Identity = { userId: string; login: string };
 
 @Injectable()
 export class AuthService {
-  private readonly account = 'http://127.0.0.1:3000/user';
+  private readonly account =
+    (process.env.ACCOUNT_URL ?? 'http://127.0.0.1:3000') + '/user';
   private readonly accessKey = process.env.JWT_ACCESS_SECRET;
   private readonly refreshKey = process.env.JWT_REFRESH_SECRET;
 
-  constructor(private readonly jwt: JwtService) {
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly sessions: SessionStore,
+  ) {
     if (
       !this.accessKey ||
       !this.refreshKey ||
@@ -61,6 +66,7 @@ export class AuthService {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dto),
     });
+    await this.sessions.save(user.login, user.userId);
     return this.tokens(user);
   }
 
@@ -77,7 +83,10 @@ export class AuthService {
 
   async refresh(token: string) {
     const identity = this.verify(token, this.refreshKey);
-    await this.request('/' + identity.userId);
+    if ((await this.sessions.get(identity.login)) !== identity.userId) {
+      await this.request('/' + identity.userId);
+      await this.sessions.save(identity.login, identity.userId);
+    }
     return this.tokens(identity);
   }
 

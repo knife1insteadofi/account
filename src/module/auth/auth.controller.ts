@@ -47,4 +47,3 @@ export class AuthController {
     return this.service.profile(request.headers.authorization);
   }
 }
-

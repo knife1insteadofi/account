@@ -1,3 +1,4 @@
+import { SessionStore } from '../../session-store.js';
 import type { UserFilterDto } from './user.dto.js';
 import { argon2, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -16,7 +17,10 @@ import type { CreateUserDto, UpdateUserDto, SignInDto } from './user.dto.js';
 
 @Injectable()
 export class UserService {
-  constructor(@Inject(UserRepository) private readonly users: UserRepository) {}
+  constructor(
+    @Inject(UserRepository) private readonly users: UserRepository,
+    @Inject(SessionStore) private readonly sessions: SessionStore,
+  ) {}
 
   search(filter: UserFilterDto) {
     return this.users.search(filter);
@@ -89,6 +93,8 @@ export class UserService {
   }
 
   async remove(id: string) {
+    const user = await this.findOne(id);
+    if (user.login) await this.sessions.remove(user.login);
     const result = await this.users.remove(id);
     if (!result.affected) throw new NotFoundException('Пользователь не найден');
   }

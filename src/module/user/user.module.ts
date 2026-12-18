@@ -1,3 +1,4 @@
+import { SessionStore } from '../../session-store.js';
 import { UserRepository } from './user.repository.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -8,6 +9,6 @@ import { UserService } from './user.service.js';
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
   controllers: [UserController],
-  providers: [UserService, UserRepository],
+  providers: [SessionStore, UserService, UserRepository],
 })
 export class UserModule {}
