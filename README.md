@@ -63,3 +63,29 @@ docker compose --project-directory docker up -d --wait postgres redis
 ## Демонстрация
 
 См. [порядок проверок и скриншотов](SCREENSHOTS.md).
+
+## Если что-то не запустилось
+
+- Порт занят. Закрой старые окна с серверами через Ctrl+C. Посмотри docker ps и проверь порты 3000, 3001, 3002, 5433, 6381 и 19092. Останавливать чужие проекты и удалять данные не нужно.
+- Контейнер перезапускается. Выполни docker compose --project-directory docker --profile full logs --tail 30 account auth transaction. Не публикуй строки с паролями.
+- В Swagger не получается войти. На новой базе сначала создай пользователя через POST /user. Вход в GitHub не связан с учётной записью в учебном приложении.
+- После изменения исходников заново собери образ и повтори запуск с --profile full. Проверить статусы можно через docker compose --project-directory docker --profile full ps.
+
+## Локальная проверка Kubernetes
+
+Необязательный вариант для отдельного тестового кластера. Нужны kind, kubectl, Docker Desktop и уже собранный образ. База кластера отдельная, данные из Compose туда не переносятся. Следующие команды рассчитаны на CMD. Имя контекста задано явно.
+
+~~~cmd
+kind create cluster --name oni
+kind load docker-image oni-account:local --name oni
+kubectl --context kind-oni create secret generic oni-env --from-env-file=docker/.env
+kubectl --context kind-oni apply -f k8s/infra.yaml
+kubectl --context kind-oni wait --for=condition=available deployment --all --timeout=240s
+kubectl --context kind-oni apply -f k8s/account.yaml
+kubectl --context kind-oni rollout status deployment/account --timeout=180s
+kubectl --context kind-oni apply -f k8s/services.yaml
+kubectl --context kind-oni wait --for=condition=available deployment --all --timeout=180s
+kubectl --context kind-oni get pods,services
+~~~
+
+Для доступа к Swagger Account из этого кластера открой отдельное окно и выполни kubectl --context kind-oni port-forward service/account 3100:3000. Затем открой http://localhost:3100/api.
