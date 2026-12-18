@@ -1,0 +1,60 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { ApiOperation, ApiTags, ApiNoContentResponse } from '@nestjs/swagger';
+import { UserService } from './user.service.js';
+import { CreateUserDto, UpdateUserDto, SignInDto } from './user.dto.js';
+
+@ApiTags('Пользователи')
+@Controller('user')
+export class UserController {
+  constructor(@Inject(UserService) private readonly service: UserService) {}
+
+  @Post('verification')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Проверить логин и пароль для Auth' })
+  verify(@Body() dto: SignInDto) {
+    return this.service.verify(dto);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Создать пользователя' })
+  create(@Body() dto: CreateUserDto) {
+    return this.service.create(dto);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Получить всех пользователей' })
+  findAll() {
+    return this.service.findAll();
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Найти пользователя по ID' })
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.findOne(id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Изменить данные пользователя' })
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto) {
+    return this.service.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiOperation({ summary: 'Удалить пользователя' })
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.remove(id);
+  }
+}
