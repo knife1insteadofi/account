@@ -1,3 +1,4 @@
+import { Events } from '../../events.js';
 import { Transaction } from '../transaction/transaction.entity.js';
 import { BalanceService } from './balance.service.js';
 import { SessionStore } from '../../session-store.js';
@@ -11,6 +12,12 @@ import { UserService } from './user.service.js';
 @Module({
   imports: [TypeOrmModule.forFeature([User, Transaction])],
   controllers: [UserController],
-  providers: [BalanceService, SessionStore, UserService, UserRepository],
+  providers: [
+    Events,
+    BalanceService,
+    SessionStore,
+    UserService,
+    UserRepository,
+  ],
 })
 export class UserModule {}

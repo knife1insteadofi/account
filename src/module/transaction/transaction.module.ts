@@ -1,3 +1,4 @@
+import { Events } from '../../events.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DatabaseModule } from '../database/database.module.js';
@@ -8,6 +9,6 @@ import { TransactionRepository } from './transaction.repository.js';
 @Module({
   imports: [DatabaseModule, TypeOrmModule.forFeature([Transaction])],
   controllers: [TransactionController],
-  providers: [TransactionService, TransactionRepository],
+  providers: [Events, TransactionService, TransactionRepository],
 })
 export class TransactionModule {}
