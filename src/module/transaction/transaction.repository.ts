@@ -10,6 +10,12 @@ export class TransactionRepository {
     @InjectRepository(Transaction)
     private readonly repo: Repository<Transaction>,
   ) {}
+  pending() {
+    return this.repo.findBy({ status: Status.Pending });
+  }
+  finish(id: string, status: Status) {
+    return this.repo.update({ id, status: Status.Pending }, { status });
+  }
   create(dto: OperationDto) {
     return this.repo.save(this.repo.create(dto));
   }
