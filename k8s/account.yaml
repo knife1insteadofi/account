@@ -25,6 +25,7 @@ spec:
       labels:
         app: account
     spec:
+      enableServiceLinks: false
       containers:
         - name: account
           image: oni-account:local

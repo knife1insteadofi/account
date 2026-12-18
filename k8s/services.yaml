@@ -25,6 +25,7 @@ spec:
       labels:
         app: auth
     spec:
+      enableServiceLinks: false
       containers:
         - name: auth
           image: oni-account:local
@@ -90,6 +91,7 @@ spec:
       labels:
         app: transaction
     spec:
+      enableServiceLinks: false
       containers:
         - name: transaction
           image: oni-account:local
