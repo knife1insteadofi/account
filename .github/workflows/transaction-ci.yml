@@ -2,6 +2,7 @@ name: ONI CI
 on:
   push:
     branches: [main, laba5]
+    paths-ignore: ['**.md']
   pull_request:
   workflow_dispatch:
 permissions:
