@@ -1,3 +1,4 @@
+import type { UserFilterDto } from './user.dto.js';
 import { argon2, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import {
@@ -17,6 +18,9 @@ import type { CreateUserDto, UpdateUserDto, SignInDto } from './user.dto.js';
 export class UserService {
   constructor(@Inject(UserRepository) private readonly users: UserRepository) {}
 
+  search(filter: UserFilterDto) {
+    return this.users.search(filter);
+  }
   findAll() {
     return this.users.findAll();
   }

@@ -1,3 +1,5 @@
+import { Type } from 'class-transformer';
+import { IsOptional, IsInt, Min, Max, IsUUID } from 'class-validator';
 import { PickType } from '@nestjs/swagger';
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -66,3 +68,33 @@ export class UpdateUserDto extends PartialType(ProfileDto, {
 }) {}
 
 export class SignInDto extends PickType(CreateUserDto, ['login', 'password']) {}
+
+export class UserFilterDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  login?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @ApiProperty({ required: false, default: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page = 1;
+
+  @ApiProperty({ required: false, default: 10 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit = 10;
+}

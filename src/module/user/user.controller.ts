@@ -6,13 +6,19 @@ import {
   HttpCode,
   Inject,
   Param,
+  Query,
   ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags, ApiNoContentResponse } from '@nestjs/swagger';
 import { UserService } from './user.service.js';
-import { CreateUserDto, UpdateUserDto, SignInDto } from './user.dto.js';
+import {
+  CreateUserDto,
+  UpdateUserDto,
+  SignInDto,
+  UserFilterDto,
+} from './user.dto.js';
 
 @ApiTags('Пользователи')
 @Controller('user')
@@ -36,6 +42,12 @@ export class UserController {
   @ApiOperation({ summary: 'Получить всех пользователей' })
   findAll() {
     return this.service.findAll();
+  }
+
+  @Get('search')
+  @ApiOperation({ summary: 'Поиск и постраничный вывод' })
+  search(@Query() filter: UserFilterDto) {
+    return this.service.search(filter);
   }
 
   @Get(':id')
