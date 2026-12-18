@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialSchema1797000000000 implements MigrationInterface {
- async up(q: QueryRunner) {
-   await q.query(`
+  async up(q: QueryRunner) {
+    await q.query(`
      CREATE TABLE IF NOT EXISTS users (
        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email varchar NOT NULL UNIQUE,
        name varchar NOT NULL, "lastName" varchar, "middleName" varchar,
@@ -18,9 +18,11 @@ export class InitialSchema1797000000000 implements MigrationInterface {
      );
      CREATE INDEX personal_history ON transactions ("userId","createdAt");
    `);
- }
- async down(q:QueryRunner) {
-   await q.query('DROP TABLE transactions');
-   await q.query('ALTER TABLE users DROP COLUMN balance, DROP COLUMN "deletedAt"');
- }
+  }
+  async down(q: QueryRunner) {
+    await q.query('DROP TABLE transactions');
+    await q.query(
+      'ALTER TABLE users DROP COLUMN balance, DROP COLUMN "deletedAt"',
+    );
+  }
 }

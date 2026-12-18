@@ -1,4 +1,4 @@
-import {InitialSchema1797000000000} from './initial.js';
+import { InitialSchema1797000000000 } from './initial.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -10,13 +10,17 @@ import { TypeOrmModule } from '@nestjs/typeorm';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         type: 'postgres' as const,
-        host: config.get('DB_HOST','127.0.0.1'),
+        host: config.get('DB_HOST', '127.0.0.1'),
         port: Number(config.get('DB_PORT', '5433')),
         username: 'postgres',
         password: config.getOrThrow<string>('DB_PASSWORD'),
         database: 'account',
         autoLoadEntities: true,
-        synchronize:false, migrations:[InitialSchema1797000000000], migrationsRun: true, uuidExtension:'pgcrypto', installExtensions:false,
+        synchronize: false,
+        migrations: [InitialSchema1797000000000],
+        migrationsRun: true,
+        uuidExtension: 'pgcrypto',
+        installExtensions: false,
       }),
     }),
   ],

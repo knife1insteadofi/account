@@ -6,32 +6,47 @@ import { User } from './user.entity.js';
 
 @Injectable()
 export class BalanceService {
- constructor(private readonly db:DataSource){}
+  constructor(private readonly db: DataSource) {}
 
- apply(id:string){
-  return this.db.transaction(async manager=>{
-    // Повторная доставка сообщения не должна менять баланс второй раз.
-    const operation=await manager.findOneOrFail(Transaction,{where:{id},lock:{mode:'pessimistic_write'}});
-    if(operation.status!==Status.Pending) return operation.status;
-    const {userId,recipient,amount,transactionType}=operation;
-    const ids=recipient?[userId,recipient]:[userId];
-    // Одинаковый порядок блокировки при встречных переводах.
-    const users=await manager.createQueryBuilder(User,'u').where('u.id IN (:...ids)',{ids})
-      .orderBy('u.id').setLock('pessimistic_write').getMany();
-    const sender=users.find(u=>u.id===userId);
-    const target=users.find(u=>u.id===recipient);
-    const transfer=transactionType===Kind.Transfer;
-    const delta=transactionType===Kind.Deposit?amount:-amount;
-    if(!sender || sender.balance+delta<0 || sender.balance+delta>2147483647 ||
-       (transfer && (!target || target===sender || target.balance+amount>2147483647))){
-       operation.status=Status.Failed;
-    }else{
-       await manager.increment(User,{id:userId},'balance',delta);
-       if(transfer && target) await manager.increment(User,{id:target.id},'balance',amount);
-       operation.status=Status.Done;
-    }
-    await manager.save(operation);
-    return operation.status;
-  });
- }
+  apply(id: string) {
+    return this.db.transaction(async (manager) => {
+      // Повторная доставка сообщения не должна менять баланс второй раз.
+      const operation = await manager.findOneOrFail(Transaction, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (operation.status !== Status.Pending) return operation.status;
+      const { userId, recipient, amount, transactionType } = operation;
+      const ids = recipient ? [userId, recipient] : [userId];
+      // Одинаковый порядок блокировки при встречных переводах.
+      const users = await manager
+        .createQueryBuilder(User, 'u')
+        .where('u.id IN (:...ids)', { ids })
+        .orderBy('u.id')
+        .setLock('pessimistic_write')
+        .getMany();
+      const sender = users.find((u) => u.id === userId);
+      const target = users.find((u) => u.id === recipient);
+      const transfer = transactionType === Kind.Transfer;
+      const delta = transactionType === Kind.Deposit ? amount : -amount;
+      if (
+        !sender ||
+        sender.balance + delta < 0 ||
+        sender.balance + delta > 2147483647 ||
+        (transfer &&
+          (!target ||
+            target === sender ||
+            target.balance + amount > 2147483647))
+      ) {
+        operation.status = Status.Failed;
+      } else {
+        await manager.increment(User, { id: userId }, 'balance', delta);
+        if (transfer && target)
+          await manager.increment(User, { id: target.id }, 'balance', amount);
+        operation.status = Status.Done;
+      }
+      await manager.save(operation);
+      return operation.status;
+    });
+  }
 }

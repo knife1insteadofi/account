@@ -1,14 +1,19 @@
-import { Column, DeleteDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  DeleteDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({default:0})
+  @Column({ default: 0 })
   balance: number;
 
-  @DeleteDateColumn({type:'timestamptz',select:false})
+  @DeleteDateColumn({ type: 'timestamptz', select: false })
   deletedAt: Date;
 
   @Column({ unique: true })
