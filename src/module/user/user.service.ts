@@ -88,7 +88,7 @@ export class UserService {
       throw new BadRequestException('Укажите хотя бы одно поле');
     }
     const user = await this.findOne(id);
-    await this.save({ ...user, ...dto });
+    await this.save({ id: user.id, ...dto });
     return this.findOne(id);
   }
 

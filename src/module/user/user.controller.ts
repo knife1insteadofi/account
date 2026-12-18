@@ -1,3 +1,4 @@
+import { BalanceService } from './balance.service.js';
 import {
   Body,
   Controller,
@@ -23,7 +24,17 @@ import {
 @ApiTags('Пользователи')
 @Controller('user')
 export class UserController {
-  constructor(@Inject(UserService) private readonly service: UserService) {}
+  constructor(
+    @Inject(UserService) private readonly service: UserService,
+    @Inject(BalanceService) private readonly balances: BalanceService,
+  ) {}
+
+  @Post('balance/:id')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Применить зарегистрированную операцию один раз' })
+  async balance(@Param('id', ParseUUIDPipe) id: string) {
+    return { status: await this.balances.apply(id) };
+  }
 
   @Post('verification')
   @HttpCode(200)

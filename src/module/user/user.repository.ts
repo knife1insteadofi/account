@@ -47,6 +47,6 @@ export class UserRepository {
   }
 
   remove(id: string) {
-    return this.users.delete(id);
+    return this.users.softDelete(id);
   }
 }
