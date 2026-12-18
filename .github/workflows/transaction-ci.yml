@@ -1,0 +1,83 @@
+name: ONI CI
+on:
+  push:
+    branches: [main, laba5]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Generate temporary passwords
+        run: |
+          for key in DB_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET REDIS_PASSWORD; do
+            echo "$key=$(openssl rand -hex 32)" >> docker/.env
+          done
+      - name: Start infrastructure
+        run: docker compose --project-directory docker up -d --wait
+      - run: npm run test:e2e
+      - name: Build image and start services
+        run: |
+          docker build -t oni-account:local .
+          docker compose --project-directory docker --profile full up -d --no-build --wait
+          for port in 3000 3001 3002; do
+            curl -fsS --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:$port/api-json -o /dev/null
+          done
+      - name: Check login, transfers and balances
+        run: node test/scenario.mjs
+      - if: failure()
+        run: docker compose --project-directory docker --profile full logs --tail 60 account auth transaction
+      - if: always()
+        run: docker compose --project-directory docker --profile full down
+  kubernetes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Create temporary cluster
+        run: |
+          kind create cluster --wait 120s
+          docker build -t oni-account:local .
+          kind load docker-image oni-account:local
+      - name: Deploy infrastructure and APIs
+        run: |
+          for key in DB_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET REDIS_PASSWORD; do
+            echo "$key=$(openssl rand -hex 32)" >> docker/.env
+          done
+          kubectl create secret generic oni-env --from-env-file=docker/.env
+          kubectl apply -f k8s/infra.yaml
+          kubectl wait --for=condition=available deployment --all --timeout=240s
+          kubectl apply -f k8s/account.yaml
+          kubectl rollout status deployment/account --timeout=180s
+          kubectl apply -f k8s/services.yaml
+          kubectl wait --for=condition=available deployment --all --timeout=180s
+          kubectl get pods,services
+      - name: Test through Kubernetes services
+        run: |
+          kubectl port-forward service/account 3000:3000 &
+          kubectl port-forward service/auth 3001:3001 &
+          kubectl port-forward service/transaction 3002:3002 &
+          for port in 3000 3001 3002; do
+            curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:$port/api-json -o /dev/null
+          done
+          node test/scenario.mjs
+      - if: failure()
+        run: |
+          kubectl get pods
+          kubectl get events --sort-by=.lastTimestamp | tail -25
+          for app in account transaction kafka; do kubectl logs deployment/$app --tail=20 || true; done
