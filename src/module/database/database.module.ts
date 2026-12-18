@@ -1,3 +1,4 @@
+import { Profile1797000000002 } from './profile.js';
 import { Receipts1797000000001 } from './receipts.js';
 import { InitialSchema1797000000000 } from './initial.js';
 import { Module } from '@nestjs/common';
@@ -18,7 +19,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         database: 'account',
         autoLoadEntities: true,
         synchronize: false,
-        migrations: [InitialSchema1797000000000, Receipts1797000000001],
+        migrations: [InitialSchema1797000000000, Receipts1797000000001,Profile1797000000002],
         migrationsRun: process.env.RUN_MIGRATIONS !== 'false',
         uuidExtension: 'pgcrypto',
         installExtensions: false,
