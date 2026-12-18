@@ -32,7 +32,7 @@ jobs:
           docker build -t oni-account:local .
           docker compose --project-directory docker --profile full up -d --no-build --wait
           for port in 3000 3001 3002; do
-            curl -fsS --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:$port/api-json -o /dev/null
+            curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:$port/api-json -o /dev/null
           done
       - name: Check login, transfers and balances
         run: node test/scenario.mjs
@@ -73,7 +73,7 @@ jobs:
           kubectl port-forward service/auth 3001:3001 &
           kubectl port-forward service/transaction 3002:3002 &
           for port in 3000 3001 3002; do
-            curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:$port/api-json -o /dev/null
+            curl -fsS --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:$port/api-json -o /dev/null
           done
           node test/scenario.mjs
       - if: failure()

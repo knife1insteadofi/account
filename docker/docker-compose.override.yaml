@@ -29,6 +29,11 @@ services:
     <<: *server
     command: ["node","dist/auth.js"]
     ports: ["127.0.0.1:3001:3001"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api-json').then(r=>process.exit(r.ok?0:1))"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
     depends_on:
       account: {condition: service_healthy}
   transaction:
@@ -38,5 +43,10 @@ services:
       <<: *env
       RUN_MIGRATIONS: "false"
     ports: ["127.0.0.1:3002:3002"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/api-json').then(r=>process.exit(r.ok?0:1))"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
     depends_on:
       account: {condition: service_healthy}
