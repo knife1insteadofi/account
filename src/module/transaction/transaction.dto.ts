@@ -47,13 +47,13 @@ export class HistoryDto {
   @IsOptional()
   @IsEnum(Kind)
   transactionType?: Kind;
-  @ApiPropertyOptional({ default: 10 })
+  @ApiPropertyOptional({ type: 'integer', default: 10 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
   take = 10;
-  @ApiPropertyOptional({ default: 0 })
+  @ApiPropertyOptional({ type: 'integer', default: 0 })
   @Type(() => Number)
   @IsInt()
   @Min(0)

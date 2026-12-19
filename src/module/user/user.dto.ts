@@ -85,13 +85,13 @@ export class UserFilterDto {
   @IsString()
   phone?: string;
 
-  @ApiProperty({ required: false, default: 1 })
+  @ApiProperty({ required: false, type: 'integer', default: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page = 1;
 
-  @ApiProperty({ required: false, default: 10 })
+  @ApiProperty({ required: false, type: 'integer', default: 10 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
