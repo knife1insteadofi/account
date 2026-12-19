@@ -101,3 +101,24 @@ jobs:
           kubectl get pods
           kubectl get events --sort-by=.lastTimestamp | tail -25
           for app in account transaction kafka; do kubectl logs deployment/$app --tail=20 || true; done
+  publish:
+    needs: [integration, cross-service-e2e, kubernetes]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build and publish Docker image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+          echo "Published: $IMAGE:latest and $IMAGE:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

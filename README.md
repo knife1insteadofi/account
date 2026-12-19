@@ -104,3 +104,7 @@ docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e down
 ~~~
 
 Последняя команда удаляет только тестовые контейнеры и их тестовую базу. В GitHub Actions результат находится в задании cross-service-e2e, шаг Run cross-service E2E. В тесте проверяются CRUD, поиск, валидация, уникальность, вход, обновление JWT, профиль, Redis (ключ и TTL), Kafka, пополнение, перевод, повторная обработка, списание и защита от отрицательного баланса, история и удаление пользователя.
+
+## Публикация Docker-образа
+
+На ветке main после успешных integration, cross-service-e2e и kubernetes автоматически выполняется задача publish. Она собирает общий образ для Account, Auth и Transaction и отправляет его в GitHub Container Registry (ghcr.io/knife1insteadofi/account) с тегами latest и SHA коммита. Пароли в образ не включаются. Для GitHub Actions используется автоматический GITHUB_TOKEN.
