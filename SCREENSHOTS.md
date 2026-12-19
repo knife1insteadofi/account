@@ -43,4 +43,7 @@ docker compose --project-directory docker exec kafka /opt/kafka/bin/kafka-consol
 
 ## Сборка и тестирование
 
-Сними список контейнеров в Docker Desktop. В GitHub открой Actions, выбери успешную проверку ветки main. Для отчёта полезны список шагов integration, вывод Check login, transfers and balances и список подов в Deploy infrastructure and APIs. На снимках не должно быть содержимого .env.
+Сними список контейнеров в Docker Desktop. В GitHub открой Actions, выбери успешную проверку ветки main. Для отчёта полезны список шагов cross-service-e2e, вывод Run cross-service E2E и список подов в Deploy infrastructure and APIs. На снимках не должно быть содержимого .env.
+
+
+Для E2E также сделай скрин зелёного задания cross-service-e2e и вывода шага Run cross-service E2E с PASS и итогом теста.

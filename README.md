@@ -56,9 +56,9 @@ docker compose --project-directory docker up -d --wait postgres redis
 ## Проверки
 
 - npm test запускает модульные тесты.
-- npm run test:e2e требует PostgreSQL и проверяет запуск приложения.
-- node test/scenario.mjs проверяет уже работающие сервисы. Создаёт две новые учебные записи и операции, поэтому запускать только на тестовой базе.
-- В GitHub Actions проверка integration использует отдельные контейнеры, а kubernetes разворачивает временный кластер kind на ветке main. Команды находятся в .github/workflows/transaction-ci.yml.
+- npm run test:smoke проверяет запуск Account с PostgreSQL.
+- npm run test:e2e запускает сквозные тесты Account, Auth, Transaction, PostgreSQL, Redis и Kafka в отдельном окружении.
+- В GitHub Actions есть проверки integration, cross-service-e2e и kubernetes.
 
 ## Демонстрация
 
@@ -89,3 +89,18 @@ kubectl --context kind-oni get pods,services
 ~~~
 
 Для доступа к Swagger Account из этого кластера открой отдельное окно и выполни kubectl --context kind-oni port-forward service/account 3100:3000. Затем открой http://localhost:3100/api.
+
+## E2E: запуск из CMD
+
+Отдельное тестовое окружение использует порты 13000–13002 и 16381. Обычная база и сервисы не затрагиваются. Docker Desktop должен быть запущен.
+
+~~~cmd
+npm ci
+node init.mjs --e2e
+docker build -t oni-account:e2e .
+docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e up -d --no-build --wait
+npm run test:e2e
+docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e down -v
+~~~
+
+Последняя команда удаляет только тестовые контейнеры и их тестовую базу. В GitHub Actions результат находится в задании cross-service-e2e, шаг Run cross-service E2E. В тесте проверяются CRUD, поиск, валидация, уникальность, вход, обновление JWT, профиль, Redis (ключ и TTL), Kafka, пополнение, перевод, повторная обработка, списание и защита от отрицательного баланса, история и удаление пользователя.

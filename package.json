@@ -19,9 +19,10 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:e2e": "node --test test/cross-service.e2e.mjs",
     "start:auth": "tsc -p tsconfig.build.json && node dist/auth.js",
-    "start:transaction": "tsc -p tsconfig.build.json && node dist/transaction.js"
+    "start:transaction": "tsc -p tsconfig.build.json && node dist/transaction.js",
+    "test:smoke": "vitest run --config ./vitest.config.e2e.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

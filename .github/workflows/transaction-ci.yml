@@ -27,20 +27,37 @@ jobs:
           done
       - name: Start infrastructure
         run: docker compose --project-directory docker up -d --wait
-      - run: npm run test:e2e
-      - name: Build image and start services
-        run: |
-          docker build -t oni-account:local .
-          docker compose --project-directory docker --profile full up -d --no-build --wait
-          for port in 3000 3001 3002; do
-            curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:$port/api-json -o /dev/null
-          done
-      - name: Check login, transfers and balances
-        run: node test/scenario.mjs
-      - if: failure()
-        run: docker compose --project-directory docker --profile full logs --tail 60 account auth transaction
+      - run: npm run test:smoke
       - if: always()
-        run: docker compose --project-directory docker --profile full down
+        run: docker compose --project-directory docker down
+  cross-service-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start isolated E2E environment
+        run: |
+          node init.mjs --e2e
+          docker build -t oni-account:e2e .
+          docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e up -d --no-build --wait
+      - name: Run cross-service E2E
+        id: e2e
+        run: npm run test:e2e
+      - name: E2E result
+        if: always()
+        run: |
+          echo "## Cross-service E2E" >> "$GITHUB_STEP_SUMMARY"
+          echo "Result: ${{ steps.e2e.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Account CRUD, login and refresh, Redis TTL, Kafka, transfers, withdrawals and history." >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e logs --tail 60
+      - if: always()
+        run: docker compose -f docker/docker-compose.e2e.yaml --env-file docker/.env.e2e down -v
   kubernetes:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -50,6 +67,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci
       - name: Create temporary cluster
         run: |
           kind create cluster --wait 120s
@@ -73,10 +91,11 @@ jobs:
           kubectl port-forward service/account 3000:3000 &
           kubectl port-forward service/auth 3001:3001 &
           kubectl port-forward service/transaction 3002:3002 &
+          kubectl port-forward service/redis 16381:6379 &
           for port in 3000 3001 3002; do
             curl -fsS --retry 12 --retry-delay 2 --retry-all-errors http://127.0.0.1:$port/api-json -o /dev/null
           done
-          node test/scenario.mjs
+          E2E_BASE_PORT=3000 E2E_ENV_FILE=docker/.env npm run test:e2e
       - if: failure()
         run: |
           kubectl get pods
